@@ -20,6 +20,7 @@ Mistral.SDK (and Mistral.SDK.Extended) is an unofficial C# client designed for i
   - [Structured Outputs](#structured-outputs)
   - [List Models](#list-models)
   - [Embeddings](#embeddings)
+  - [OCR](#ocr)
   - [Function Calling](#function-calling)
 - [Contributing](#contributing)
 - [License](#license)
@@ -247,6 +248,27 @@ var request = new EmbeddingRequest(
     new List<string>() { "Hello world" }, 
     EmbeddingRequest.EncodingFormatEnum.Float);
 var response = await client.Embeddings.GetEmbeddingsAsync(request);
+```
+
+### OCR
+
+The OCR endpoint accepts public URLs and base64 data URIs for documents and images. Set the document type to `document_url` for PDFs and other documents, or `image_url` for images:
+
+```csharp
+var client = new MistralClient();
+var request = new OCRRequest
+{
+    Model = ModelDefinitions.MistralOCR,
+    Document = new Document
+    {
+        Type = "document_url",
+        DocumentUrl = "https://example.com/document.pdf",
+    },
+    IncludeImageBase64 = false,
+};
+
+var response = await client.OCR.GetOCRAsync(request);
+Console.WriteLine(string.Join(Environment.NewLine, response.Pages.Select(page => page.Markdown)));
 ```
 
 ### Function Calling

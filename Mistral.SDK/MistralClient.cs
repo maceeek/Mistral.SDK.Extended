@@ -7,6 +7,7 @@ using System.Text.Json;
 using Mistral.SDK.Completions;
 using Mistral.SDK.Embeddings;
 using Mistral.SDK.Models;
+using Mistral.SDK.OCR;
 
 namespace Mistral.SDK
 {
@@ -51,6 +52,7 @@ namespace Mistral.SDK
             Completions = new CompletionsEndpoint(this);
             Models = new ModelsEndpoint(this);
             Embeddings = new EmbeddingsEndpoint(this);
+            OCR = new OCREndpoint(this);
         }
 
         /// <summary>
@@ -90,6 +92,11 @@ namespace Mistral.SDK
         /// Gets model embeddings via API.
         /// </summary>
         public EmbeddingsEndpoint Embeddings { get; }
+
+        /// <summary>
+        /// Processes documents and images using the Mistral OCR API.
+        /// </summary>
+        public OCREndpoint OCR { get; }
 
 
         #region IDisposable
