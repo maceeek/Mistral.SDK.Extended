@@ -3,6 +3,7 @@
 namespace Mistral.SDK.Tests
 {
     [TestClass]
+    [TestCategory("Integration")]
     public class EmbeddingGeneratorTests
     {
         [TestMethod]

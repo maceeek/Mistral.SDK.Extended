@@ -13,6 +13,7 @@ using System.Threading.Tasks;
 namespace Mistral.SDK.Tests
 {
     [TestClass]
+    [TestCategory("Integration")]
     public class SemanticKernelInitializationTests
     {
         [TestMethod]

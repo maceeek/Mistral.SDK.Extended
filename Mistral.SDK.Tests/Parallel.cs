@@ -4,6 +4,7 @@ using Mistral.SDK.DTOs;
 namespace Mistral.SDK.Tests;
 
 [TestClass]
+[TestCategory("Integration")]
 public class Parallel
 {
     

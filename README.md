@@ -1,11 +1,11 @@
 > [!NOTE]
 > This repository is a fork of the original [tghamm/Mistral.SDK](https://github.com/tghamm/Mistral.SDK) library and includes selected fixes contributed by the community. Fixes were implemented using AI based on proposed pull requests by the community. Authors are mentioned in the commit names.
 
-# Mistral.SDK
+# Mistral.SDK.Extended
 
-[![.NET](https://github.com/tghamm/Mistral.SDK/actions/workflows/dotnet.yml/badge.svg)](https://github.com/tghamm/Mistral.SDK/actions/workflows/dotnet.yml) [![Nuget](https://img.shields.io/nuget/v/Mistral.SDK)](https://www.nuget.org/packages/Mistral.SDK/)
+[![.NET](https://github.com/maceeek/Mistral.SDK.Extended/actions/workflows/dotnet.yml/badge.svg)](https://github.com/maceeek/Mistral.SDK.Extended/actions/workflows/dotnet.yml) [![NuGet](https://img.shields.io/nuget/v/Mistral.SDK.Extended)](https://www.nuget.org/packages/Mistral.SDK.Extended/)
 
-Mistral.SDK (and Mistral.SDK.Extended) is an unofficial C# client designed for interacting with the Mistral API. This powerful interface simplifies the integration of Mistral AI into your C# applications. It targets .NET 10.
+Mistral.SDK.Extended is an unofficial C# client designed for interacting with the Mistral API. It is a .NET 10-only fork of Mistral.SDK with selected community fixes and additional features.
 
 ## Table of Contents
 
@@ -27,10 +27,10 @@ Mistral.SDK (and Mistral.SDK.Extended) is an unofficial C# client designed for i
 
 ## Installation
 
-Install Mistral.SDK via the [NuGet](https://www.nuget.org/packages/Mistral.SDK) package manager:
+Install Mistral.SDK.Extended via the [NuGet](https://www.nuget.org/packages/Mistral.SDK.Extended) package manager:
 
 ```bash
-PM> Install-Package Mistral.SDK
+dotnet add package Mistral.SDK.Extended --version 3.0.0
 ```
 
 ## API Keys

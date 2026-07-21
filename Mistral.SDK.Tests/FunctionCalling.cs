@@ -5,6 +5,7 @@ using System.Globalization;
 namespace Mistral.SDK.Tests
 {
     [TestClass]
+    [TestCategory("Integration")]
     public class FunctionCalling
     {
         public enum TempType

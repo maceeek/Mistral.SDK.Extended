@@ -6,6 +6,7 @@ using Mistral.SDK.Converters;
 namespace Mistral.SDK.Tests
 {
     [TestClass]
+    [TestCategory("Integration")]
     public class ChatClientTests
     {
         [TestMethod]
