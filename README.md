@@ -271,6 +271,27 @@ var response = await client.OCR.GetOCRAsync(request);
 Console.WriteLine(string.Join(Environment.NewLine, response.Pages.Select(page => page.Markdown)));
 ```
 
+OCR can also be used through the standard `IChatClient` interface. The message must contain exactly one `DataContent` or `UriContent`. Since the OCR API is not streaming, its streaming `IChatClient` facade returns one update after processing completes.
+
+```csharp
+var mistral = new MistralClient
+{
+    UseOcrEndpoint = true,
+};
+IChatClient client = mistral.AsIChatClient();
+
+var message = new ChatMessage(ChatRole.User,
+[
+    new DataContent(await File.ReadAllBytesAsync("document.pdf"), "application/pdf"),
+]);
+
+ChatResponse response = await client.GetResponseAsync(
+    [message],
+    new ChatOptions { ModelId = ModelDefinitions.MistralOCR });
+
+Console.WriteLine(response.Text);
+```
+
 ### Function Calling
 
 The `MistralClient` supports Function Calling through a variety of mechanisms. It's worth noting that currently some models seem to hallucinate function calling behavior more than others, and this is a known issue with Mistral.

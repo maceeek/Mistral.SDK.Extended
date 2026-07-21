@@ -19,6 +19,11 @@ namespace Mistral.SDK.Completions
         async Task<ChatResponse> IChatClient.GetResponseAsync(
             IEnumerable<Microsoft.Extensions.AI.ChatMessage> messages, ChatOptions options, CancellationToken cancellationToken)
         {
+            if (Client.UseOcrEndpoint)
+            {
+                return await GetOcrResponseAsync(messages, options, cancellationToken).ConfigureAwait(false);
+            }
+
             var response = await GetCompletionAsync(CreateRequest(messages, options), cancellationToken).ConfigureAwait(false);
 
             Microsoft.Extensions.AI.ChatMessage message = new(ChatRole.Assistant, ProcessResponseContent(response))
@@ -49,6 +54,22 @@ namespace Mistral.SDK.Completions
         async IAsyncEnumerable<ChatResponseUpdate> IChatClient.GetStreamingResponseAsync(
             IEnumerable<Microsoft.Extensions.AI.ChatMessage> messages, ChatOptions options, [EnumeratorCancellation] CancellationToken cancellationToken)
         {
+            if (Client.UseOcrEndpoint)
+            {
+                ChatResponse response = await GetOcrResponseAsync(messages, options, cancellationToken).ConfigureAwait(false);
+                Microsoft.Extensions.AI.ChatMessage message = response.Messages[0];
+
+                yield return new ChatResponseUpdate(message.Role, response.Text)
+                {
+                    MessageId = message.MessageId,
+                    ModelId = response.ModelId,
+                    RawRepresentation = response.RawRepresentation,
+                    ResponseId = response.ResponseId,
+                    FinishReason = response.FinishReason,
+                };
+                yield break;
+            }
+
             await foreach (var response in StreamCompletionAsync(CreateRequest(messages, options), cancellationToken).WithCancellation(cancellationToken).ConfigureAwait(false))
             {
                 foreach (var choice in response.Choices)
@@ -117,6 +138,88 @@ namespace Mistral.SDK.Completions
                     };
                 }
             }
+        }
+
+        private async Task<ChatResponse> GetOcrResponseAsync(
+            IEnumerable<Microsoft.Extensions.AI.ChatMessage> messages,
+            ChatOptions options,
+            CancellationToken cancellationToken)
+        {
+            OCRRequest request = CreateOcrRequest(messages, options);
+            OCRResponse response = await Client.OCR.GetOCRAsync(request, cancellationToken).ConfigureAwait(false);
+            string markdown = string.Join(
+                Environment.NewLine + Environment.NewLine,
+                response.Pages?
+                    .Select(page => page.Markdown)
+                    .Where(content => !string.IsNullOrEmpty(content)) ?? []);
+            string messageId = Guid.NewGuid().ToString("N");
+            Microsoft.Extensions.AI.ChatMessage message = new(ChatRole.Assistant, markdown)
+            {
+                MessageId = messageId,
+            };
+
+            return new ChatResponse(message)
+            {
+                ModelId = response.Model ?? request.Model,
+                RawRepresentation = response,
+                FinishReason = ChatFinishReason.Stop,
+            };
+        }
+
+        private OCRRequest CreateOcrRequest(
+            IEnumerable<Microsoft.Extensions.AI.ChatMessage> messages,
+            ChatOptions options)
+        {
+            ArgumentNullException.ThrowIfNull(messages);
+
+            OCRRequest request = options?.RawRepresentationFactory?.Invoke(this) as OCRRequest ?? new OCRRequest();
+            request.Model ??= options?.ModelId ?? ModelDefinitions.MistralOCR;
+
+            if (request.Document is not null)
+            {
+                return request;
+            }
+
+            DTOs.Document document = null;
+            foreach (AIContent content in messages.SelectMany(message => message.Contents))
+            {
+                DTOs.Document candidate = content switch
+                {
+                    Microsoft.Extensions.AI.DataContent data => CreateOcrDocument(
+                        data.HasTopLevelMediaType("image"),
+                        data.Uri),
+                    Microsoft.Extensions.AI.UriContent uri => CreateOcrDocument(
+                        uri.HasTopLevelMediaType("image"),
+                        uri.Uri.ToString()),
+                    _ => null,
+                };
+
+                if (candidate is null)
+                {
+                    continue;
+                }
+
+                if (document is not null)
+                {
+                    throw new ArgumentException(
+                        "OCR mode supports exactly one DataContent or UriContent input per request.",
+                        nameof(messages));
+                }
+
+                document = candidate;
+            }
+
+            request.Document = document ?? throw new ArgumentException(
+                "OCR mode requires one DataContent or UriContent input.",
+                nameof(messages));
+            return request;
+
+            static DTOs.Document CreateOcrDocument(bool isImage, string uri) => new()
+            {
+                Type = isImage ? "image_url" : "document_url",
+                ImageUrl = isImage ? uri : null,
+                DocumentUrl = isImage ? null : uri,
+            };
         }
 
         private ChatCompletionRequest CreateRequest(IEnumerable<Microsoft.Extensions.AI.ChatMessage> chatMessages, ChatOptions options)
@@ -426,11 +529,20 @@ namespace Mistral.SDK.Completions
 
         object IChatClient.GetService(Type serviceType, object serviceKey) =>
             serviceKey is not null ? null :
-            serviceType == typeof(ChatClientMetadata) ? (_metadata ??= new ChatClientMetadata(nameof(MistralClient), new Uri(Url))) :
+            serviceType == typeof(ChatClientMetadata) ? GetChatClientMetadata() :
             serviceType?.IsInstanceOfType(this) is true ? this : 
             null;
 
+        private ChatClientMetadata GetChatClientMetadata() =>
+            Client.UseOcrEndpoint
+                ? _ocrMetadata ??= new ChatClientMetadata(
+                    nameof(MistralClient),
+                    new Uri(string.Format(Client.ApiUrlFormat, Client.ApiVersion, "ocr")),
+                    ModelDefinitions.MistralOCR)
+                : _metadata ??= new ChatClientMetadata(nameof(MistralClient), new Uri(Url));
+
         private ChatClientMetadata _metadata;
+        private ChatClientMetadata _ocrMetadata;
 
         private sealed class FunctionParameters
         {

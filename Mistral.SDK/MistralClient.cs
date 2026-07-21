@@ -21,6 +21,16 @@ namespace Mistral.SDK
         public string ApiVersion { get; set; } = "v1";
 
         /// <summary>
+        /// Gets or sets whether calls made through this client's <c>IChatClient</c> adapter
+        /// should be routed to the OCR endpoint instead of chat completions.
+        /// </summary>
+        /// <remarks>
+        /// OCR calls require exactly one <c>DataContent</c> or <c>UriContent</c> input.
+        /// Direct calls to <see cref="CompletionsEndpoint"/> are not affected.
+        /// </remarks>
+        public bool UseOcrEndpoint { get; set; }
+
+        /// <summary>
         /// The API authentication information to use for API calls
         /// </summary>
         public APIAuthentication Auth { get; set; }
