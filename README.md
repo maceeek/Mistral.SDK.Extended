@@ -56,7 +56,7 @@ Option 2:
 
 ```csharp
 //chat client
-IChatClient client = new MistralClient().Completions;
+IChatClient client = new MistralClient().AsIChatClient();
 
 //embeddings generator
 IEmbeddingGenerator<string, Embedding<float>> client = new MistralClient().Embeddings;
