@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Mistral.SDK.Tests/Mistral.SDK.Tests.csproj" />
+  <Project Path="Mistral.SDK/Mistral.SDK.csproj" />
+</Solution>
