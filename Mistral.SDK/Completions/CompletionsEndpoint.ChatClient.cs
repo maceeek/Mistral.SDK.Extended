@@ -36,6 +36,7 @@ namespace Mistral.SDK.Completions
                 ModelId = response.Model,
                 ResponseId = response.Id,
                 RawRepresentation = response,
+                FinishReason = ToChatFinishReason(response.Choices.FirstOrDefault()?.FinishReason),
             };
 
             if (response.Usage is { } usage)
@@ -83,20 +84,13 @@ namespace Mistral.SDK.Completions
                         _ => ChatRole.Assistant,
                     };
 
-                    ChatFinishReason? finishReason = choice.FinishReason switch
-                    {
-                        Choice.FinishReasonEnum.Length => ChatFinishReason.Length,
-                        Choice.FinishReasonEnum.ModelLength => ChatFinishReason.Length,
-                        _ => ChatFinishReason.Stop
-                    };
-
                     var update = new ChatResponseUpdate(role, choice.Delta?.Content)
                     {
                         MessageId = response.Id,
                         ModelId = response.Model,
                         RawRepresentation = response,
                         ResponseId = response.Id,
-                        FinishReason = finishReason,
+                        FinishReason = ToChatFinishReason(choice.FinishReason),
                     };
 
                     if (choice.Delta?.ToolCalls is { Count: > 0 })
@@ -524,6 +518,17 @@ namespace Mistral.SDK.Completions
 
             return contents;
         }
+
+        private static ChatFinishReason? ToChatFinishReason(Choice.FinishReasonEnum? finishReason) =>
+            finishReason switch
+            {
+                null => null,
+                Choice.FinishReasonEnum.Stop => ChatFinishReason.Stop,
+                Choice.FinishReasonEnum.Length => ChatFinishReason.Length,
+                Choice.FinishReasonEnum.ModelLength => ChatFinishReason.Length,
+                Choice.FinishReasonEnum.ToolCalls => ChatFinishReason.ToolCalls,
+                _ => null,
+            };
 
         void IDisposable.Dispose() { }
 
