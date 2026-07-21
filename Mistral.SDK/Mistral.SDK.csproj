@@ -13,10 +13,10 @@
 	<PackageTags>Mistral, AI, ML, API, C#, .NET, Mixtral, OCR, Document AI</PackageTags>
 	<Title>Mistral.SDK.Extended</Title>
 	<PackageReleaseNotes>
-		Version 3.0.0 targets .NET 10 and includes selected fixes contributed by the community.
+		Version 3.0.1 targets .NET 10 and includes selected fixes contributed by the community.
 	</PackageReleaseNotes>
 	<PackageId>Mistral.SDK.Extended</PackageId>
-	<Version>3.0.0</Version>
+	<Version>3.0.1</Version>
 	<GenerateDocumentationFile>True</GenerateDocumentationFile>
 	<PackageReadmeFile>README.md</PackageReadmeFile>
 	<ProduceReferenceAssembly>True</ProduceReferenceAssembly>
