@@ -330,9 +330,21 @@ namespace Mistral.SDK.Completions
             request.ParallelToolCalls = options?.AllowMultipleToolCalls ?? request.ParallelToolCalls;
             request.RandomSeed ??= (int?)options?.Seed;
 
-            if (options?.ResponseFormat is ChatResponseFormatJson)
+            if (options?.ResponseFormat is ChatResponseFormatJson chatResponseFormatJson)
             {
-                request.ResponseFormat ??= new ResponseFormat() { Type = ResponseFormat.ResponseFormatEnum.JSON };
+                request.ResponseFormat ??= chatResponseFormatJson.Schema is JsonElement schema
+                    ? new ResponseFormat
+                    {
+                        Type = ResponseFormat.ResponseFormatEnum.JSON_SCHEMA,
+                        JsonSchema = new ResponseFormatJsonSchema
+                        {
+                            Schema = schema,
+                            Name = chatResponseFormatJson.SchemaName,
+                            Description = chatResponseFormatJson.SchemaDescription,
+                            Strict = true,
+                        },
+                    }
+                    : new ResponseFormat { Type = ResponseFormat.ResponseFormatEnum.JSON };
             }
 
             List<Common.Tool> tools = null;

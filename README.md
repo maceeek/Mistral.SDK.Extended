@@ -17,6 +17,7 @@ Mistral.SDK (and Mistral.SDK.Extended) is an unofficial C# client designed for i
   - [Non-Streaming Call](#non-streaming-call)
   - [Streaming Call](#streaming-call)
   - [IChatClient](#ichatclient)
+  - [Structured Outputs](#structured-outputs)
   - [List Models](#list-models)
   - [Embeddings](#embeddings)
   - [Function Calling](#function-calling)
@@ -197,6 +198,33 @@ Assert.IsTrue(
 
 ```
 Please see the integration tests for even more examples.
+
+### Structured Outputs
+
+Custom JSON Schema responses are supported through the typed `IChatClient` API. Setting `useJsonSchemaResponseFormat` generates a schema for the result type, sends it to Mistral, and deserializes the response:
+
+```csharp
+public sealed class CityResult
+{
+    public required string City { get; init; }
+    public required string Country { get; init; }
+}
+
+IChatClient client = new MistralClient().Completions;
+
+var response = await client.GetResponseAsync<CityResult>(
+    [new(ChatRole.User, "Which country is Prague in?")],
+    new ChatOptions
+    {
+        ModelId = ModelDefinitions.MistralLarge,
+    },
+    useJsonSchemaResponseFormat: true);
+
+CityResult result = response.Result;
+Console.WriteLine($"{result.City}, {result.Country}");
+```
+
+For a hand-authored schema or custom schema metadata, use the regular non-generic `GetResponseAsync` method and set `ChatOptions.ResponseFormat` to a value created with `ChatResponseFormat.ForJsonSchema`. The typed helper shown above generates its own schema.
 
 ### List Models
 
