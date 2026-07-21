@@ -1,5 +1,5 @@
 > [!NOTE]
-> This repository is a fork of the original [tghamm/Mistral.SDK](https://github.com/tghamm/Mistral.SDK) library and includes selected fixes contributed by the community. Fixes were implemented using AI based on proposed pull requests by the community. Authors are mentioned in the commit names.
+> This repository is a fork of the original [tghamm/Mistral.SDK](https://github.com/tghamm/Mistral.SDK) library and includes selected fixes contributed by the community. Fixes were implemented using AI based on proposed pull requests by the community. Authors are mentioned in the commit names. All code present from the original repository belongs to the original authors.
 
 # Mistral.SDK.Extended
 
