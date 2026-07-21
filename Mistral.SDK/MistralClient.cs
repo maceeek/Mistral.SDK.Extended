@@ -10,7 +10,7 @@ using Mistral.SDK.Models;
 
 namespace Mistral.SDK
 {
-    public class MistralClient: IDisposable
+    public class MistralClient : IDisposable
     {
         public string ApiUrlFormat { get; set; } = "https://api.mistral.ai/{0}/{1}";
 
@@ -67,14 +67,10 @@ namespace Mistral.SDK
                 isCustomClient = true;
                 return client;
             }
-#if NET6_0_OR_GREATER
             return new HttpClient(new SocketsHttpHandler
             {
                 PooledConnectionLifetime = TimeSpan.FromMinutes(15)
             });
-#else
-            return new HttpClient();
-#endif
         }
 
         /// <summary>
@@ -86,7 +82,7 @@ namespace Mistral.SDK
         /// Lists the core models available to the user via API.
         /// </summary>
         public ModelsEndpoint Models { get; }
-        
+
         /// <summary>
         /// Gets model embeddings via API.
         /// </summary>

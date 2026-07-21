@@ -37,7 +37,7 @@ namespace Mistral.SDK
             this.Client = client;
             _client = new Lazy<HttpClient>(GetClient);
         }
-    
+
         /// <summary>
         /// The name of the endpoint, which is the final path segment in the API URL.  Must be overriden in a derived class.
         /// </summary>
@@ -75,7 +75,7 @@ namespace Mistral.SDK
             {
                 client.DefaultRequestHeaders.Add("User-Agent", UserAgent);
             }
-            
+
             return client;
         }
 
@@ -86,18 +86,10 @@ namespace Mistral.SDK
 
         protected async Task<ChatCompletionResponse> HttpRequest(string url = null, HttpMethod verb = null, object postData = null, CancellationToken cancellationToken = default)
         {
-            var response = await HttpRequestRaw(url, verb, postData, cancellationToken: cancellationToken).ConfigureAwait(false);
-#if NET6_0_OR_GREATER
-            string resultAsString = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-#else
-            string resultAsString = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
-#endif
-
-            var res = await JsonSerializer.DeserializeAsync<ChatCompletionResponse>(
-                new MemoryStream(Encoding.UTF8.GetBytes(resultAsString)), cancellationToken: cancellationToken)
-                .ConfigureAwait(false); 
-
-            return res;
+            using var response = await HttpRequestRaw(url, verb, postData, cancellationToken: cancellationToken).ConfigureAwait(false);
+            using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+            return await JsonSerializer.DeserializeAsync<ChatCompletionResponse>(stream, cancellationToken: cancellationToken)
+                .ConfigureAwait(false);
         }
 
         protected async Task<HttpResponseMessage> HttpRequestRaw(string url = null, HttpMethod verb = null, object postData = null, bool streaming = false, CancellationToken cancellationToken = default)
@@ -135,11 +127,7 @@ namespace Mistral.SDK
             {
                 try
                 {
-#if NET6_0_OR_GREATER
                     resultAsString = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-#else
-                    resultAsString = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
-#endif
                 }
                 catch (Exception e)
                 {
@@ -169,23 +157,13 @@ namespace Mistral.SDK
 
         protected async IAsyncEnumerable<ChatCompletionResponse> HttpStreamingRequest(string url = null, HttpMethod verb = null, object postData = null, [EnumeratorCancellation] CancellationToken cancellationToken = default)
         {
-            var response = await HttpRequestRaw(url, verb, postData, true, cancellationToken).ConfigureAwait(false);
-
-
-#if NET6_0_OR_GREATER
+            using var response = await HttpRequestRaw(url, verb, postData, true, cancellationToken).ConfigureAwait(false);
             using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-#else
-            using var stream = await response.Content.ReadAsStreamAsync().ConfigureAwait(false);
-#endif
             using StreamReader reader = new StreamReader(stream);
             string line;
             SseEvent currentEvent = new SseEvent();
-            
-#if NET8_0_OR_GREATER
+
             while ((line = await reader.ReadLineAsync(cancellationToken).ConfigureAwait(false)) != null)
-#else
-            while ((line = await reader.ReadLineAsync().ConfigureAwait(false)) != null)
-#endif
             {
                 if (!string.IsNullOrEmpty(line))
                 {
@@ -199,16 +177,12 @@ namespace Mistral.SDK
                     }
                     else if (currentEvent.EventType == null)
                     {
-                        var res = await JsonSerializer.DeserializeAsync<ChatCompletionResponse>(
-                            new MemoryStream(Encoding.UTF8.GetBytes(currentEvent.Data)), cancellationToken: cancellationToken)
-                            .ConfigureAwait(false);
+                        var res = JsonSerializer.Deserialize<ChatCompletionResponse>(currentEvent.Data);
                         yield return res;
                     }
                     else if (currentEvent.EventType != null)
                     {
-                        var res = await JsonSerializer.DeserializeAsync<ErrorResponse>(
-                            new MemoryStream(Encoding.UTF8.GetBytes(currentEvent.Data)), cancellationToken: cancellationToken)
-                            .ConfigureAwait(false);
+                        var res = JsonSerializer.Deserialize<ErrorResponse>(currentEvent.Data);
                         throw new Exception(res.Error.Message);
                     }
 

@@ -1,19 +1,16 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Net.Http;
-using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.AI;
-using Mistral.SDK.Converters;
 using Mistral.SDK.DTOs;
 
 namespace Mistral.SDK.Embeddings
 {
-    public class EmbeddingsEndpoint: EndpointBase, IEmbeddingGenerator<string, Embedding<float>>
+    public class EmbeddingsEndpoint : EndpointBase, IEmbeddingGenerator<string, Embedding<float>>
     {
         /// <summary>
         /// Constructor of the api endpoint.  Rather than instantiating this yourself, access it through an instance of <see cref="MistralClient"/> as <see cref="MistralClient.Embeddings"/>.
@@ -28,19 +25,10 @@ namespace Mistral.SDK.Embeddings
         /// </summary>
         public async Task<EmbeddingResponse> GetEmbeddingsAsync(EmbeddingRequest request, CancellationToken cancellationToken = default)
         {
-            var response = await HttpRequestRaw(Url, HttpMethod.Post, request, cancellationToken: cancellationToken).ConfigureAwait(false);
-            
-#if NET8_0_OR_GREATER
-            string resultAsString = await response.Content.ReadAsStringAsync(cancellationToken).ConfigureAwait(false);
-#else
-            string resultAsString = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
-#endif
-
-            var res = await JsonSerializer.DeserializeAsync<EmbeddingResponse>(
-                new MemoryStream(Encoding.UTF8.GetBytes(resultAsString)), cancellationToken: cancellationToken)
+            using var response = await HttpRequestRaw(Url, HttpMethod.Post, request, cancellationToken: cancellationToken).ConfigureAwait(false);
+            using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
+            return await JsonSerializer.DeserializeAsync<EmbeddingResponse>(stream, cancellationToken: cancellationToken)
                 .ConfigureAwait(false);
-
-            return res;
         }
 
         async Task<GeneratedEmbeddings<Embedding<float>>> IEmbeddingGenerator<string, Embedding<float>>.GenerateAsync(
