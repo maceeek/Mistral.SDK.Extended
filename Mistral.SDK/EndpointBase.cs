@@ -88,7 +88,10 @@ namespace Mistral.SDK
         {
             using var response = await HttpRequestRaw(url, verb, postData, cancellationToken: cancellationToken).ConfigureAwait(false);
             using var stream = await response.Content.ReadAsStreamAsync(cancellationToken).ConfigureAwait(false);
-            return await JsonSerializer.DeserializeAsync<ChatCompletionResponse>(stream, cancellationToken: cancellationToken)
+            return await JsonSerializer.DeserializeAsync<ChatCompletionResponse>(
+                    stream,
+                    MistralClient.JsonSerializationOptions,
+                    cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -177,12 +180,16 @@ namespace Mistral.SDK
                     }
                     else if (currentEvent.EventType == null)
                     {
-                        var res = JsonSerializer.Deserialize<ChatCompletionResponse>(currentEvent.Data);
+                        var res = JsonSerializer.Deserialize<ChatCompletionResponse>(
+                            currentEvent.Data,
+                            MistralClient.JsonSerializationOptions);
                         yield return res;
                     }
                     else if (currentEvent.EventType != null)
                     {
-                        var res = JsonSerializer.Deserialize<ErrorResponse>(currentEvent.Data);
+                        var res = JsonSerializer.Deserialize<ErrorResponse>(
+                            currentEvent.Data,
+                            MistralClient.JsonSerializationOptions);
                         throw new Exception(res.Error.Message);
                     }
 

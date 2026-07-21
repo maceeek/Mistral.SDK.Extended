@@ -5,7 +5,7 @@
 	<GeneratePackageOnBuild>true</GeneratePackageOnBuild>
 	<Authors>Grant Hamm</Authors>
 	<Product>Mistral.SDK.Extended</Product>
-	<Description>An unofficial .NET 10 SDK for the Mistral AI API, forked from tghamm/Mistral.SDK and extended with selected community fixes. Supports chat completions, streaming, structured outputs, embeddings, function calling, Microsoft.Extensions.AI, and Semantic Kernel integration.</Description>
+	<Description>An unofficial .NET 10 SDK for the Mistral AI API, forked from tghamm/Mistral.SDK and extended with selected community fixes. Supports chat completions, streaming and reasoning responses, structured outputs, embeddings, function calling, Microsoft.Extensions.AI, and Semantic Kernel integration.</Description>
 	<Copyright>This library is licensed MIT, in the public domain</Copyright>
 	<PackageLicenseExpression>MIT</PackageLicenseExpression>
 	<PackageProjectUrl>https://github.com/maceeek/Mistral.SDK.Extended</PackageProjectUrl>

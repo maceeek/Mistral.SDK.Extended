@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using System.Text.Json;
 using Mistral.SDK.DTOs;
 
 namespace Mistral.SDK.Tests;
@@ -7,6 +8,9 @@ namespace Mistral.SDK.Tests;
 [TestClass]
 public sealed class ResponseDeserializationTests
 {
+    private const string ReasoningResponseBody =
+        """{"id":"chat-1","object":"chat.completion","created":1,"model":"magistral-medium-latest","choices":[{"index":0,"message":{"role":"assistant","content":[{"type":"thinking","thinking":[{"type":"text","text":"Let me think about this..."}]},{"type":"text","text":"Here is my response."}]},"finish_reason":"stop"}]}""";
+
     [TestMethod]
     public async Task CompletionResponseIsDeserializedFromContentStream()
     {
@@ -65,6 +69,104 @@ public sealed class ResponseDeserializationTests
 
         Assert.AreEqual(1, responses.Count);
         Assert.AreEqual("Hello", responses[0].Choices[0].Delta.Content);
+    }
+
+    [TestMethod]
+    public async Task ReasoningCompletionPreservesArrayContentAndUnknownChunkProperties()
+    {
+        using var client = CreateClient(ReasoningResponseBody);
+
+        ChatCompletionResponse response = await client.Completions.GetCompletionAsync(
+            new ChatCompletionRequest("magistral-medium-latest", [new ChatMessage(ChatMessage.RoleEnum.User, "Think")]));
+        ChatMessage message = response.Choices[0].Message;
+
+        using JsonDocument content = JsonDocument.Parse(message.Content);
+        Assert.AreEqual(JsonValueKind.Array, content.RootElement.ValueKind);
+        Assert.AreEqual("Here is my response.", content.RootElement[1].GetProperty("text").GetString());
+        Assert.IsNotNull(message.ContentChunks);
+        Assert.AreEqual(2, message.ContentChunks.Count);
+        Assert.AreEqual("thinking", message.ContentChunks[0].Type);
+        Assert.IsTrue(message.ContentChunks[0].AdditionalProperties.ContainsKey("thinking"));
+
+        string serialized = JsonSerializer.Serialize(message);
+        using JsonDocument roundTrip = JsonDocument.Parse(serialized);
+        Assert.AreEqual(
+            "Let me think about this...",
+            roundTrip.RootElement.GetProperty("content")[0].GetProperty("thinking")[0].GetProperty("text").GetString());
+    }
+
+    [TestMethod]
+    public async Task ReasoningCompletionIsExposedThroughIChatClient()
+    {
+        using var client = CreateClient(ReasoningResponseBody);
+        Microsoft.Extensions.AI.IChatClient chatClient = client.Completions;
+
+        Microsoft.Extensions.AI.ChatResponse response = await chatClient.GetResponseAsync(
+            [new Microsoft.Extensions.AI.ChatMessage(Microsoft.Extensions.AI.ChatRole.User, "Think")],
+            new Microsoft.Extensions.AI.ChatOptions { ModelId = "magistral-medium-latest" });
+
+        Assert.IsTrue(response.Text.Contains("thinking", StringComparison.Ordinal));
+        Assert.IsTrue(response.Text.Contains("Here is my response.", StringComparison.Ordinal));
+    }
+
+    [TestMethod]
+    public async Task ReasoningStreamingResponsePreservesArrayContent()
+    {
+        const string responseBody = """
+            data: {"id":"chat-1","object":"chat.completion.chunk","created":1,"model":"magistral-medium-latest","choices":[{"index":0,"delta":{"role":"assistant","content":[{"type":"thinking","thinking":[{"type":"text","text":"Thinking..."}]},{"type":"text","text":"Answer"}]},"finish_reason":"stop"}]}
+
+            data: [DONE]
+
+            """;
+        using var client = CreateClient(responseBody, "text/event-stream");
+        var responses = new List<ChatCompletionResponse>();
+
+        await foreach (ChatCompletionResponse response in client.Completions.StreamCompletionAsync(
+                           new ChatCompletionRequest("magistral-medium-latest", [new ChatMessage(ChatMessage.RoleEnum.User, "Think")])))
+        {
+            responses.Add(response);
+        }
+
+        Assert.AreEqual(1, responses.Count);
+        ChatMessage delta = responses[0].Choices[0].Delta;
+        using JsonDocument content = JsonDocument.Parse(delta.Content);
+        Assert.AreEqual(JsonValueKind.Array, content.RootElement.ValueKind);
+        Assert.AreEqual("Answer", content.RootElement[1].GetProperty("text").GetString());
+        Assert.IsNotNull(delta.ContentChunks);
+        Assert.AreEqual(2, delta.ContentChunks.Count);
+    }
+
+    [TestMethod]
+    public void NullMessageContentRoundTripsAsNull()
+    {
+        ChatMessage? message = JsonSerializer.Deserialize<ChatMessage>(
+            """{"role":"assistant","content":null}""",
+            MistralClient.JsonSerializationOptions);
+
+        Assert.IsNotNull(message);
+        Assert.IsNull(message.Content);
+
+        using JsonDocument serialized = JsonDocument.Parse(
+            JsonSerializer.Serialize(message, MistralClient.JsonSerializationOptions));
+        Assert.AreEqual(JsonValueKind.Null, serialized.RootElement.GetProperty("content").ValueKind);
+    }
+
+    [TestMethod]
+    public void EmptyMessageContentArrayRoundTripsAsArray()
+    {
+        ChatMessage? message = JsonSerializer.Deserialize<ChatMessage>(
+            """{"role":"assistant","content":[]}""",
+            MistralClient.JsonSerializationOptions);
+
+        Assert.IsNotNull(message);
+        Assert.AreEqual("[]", message.Content);
+        Assert.IsNotNull(message.ContentChunks);
+        Assert.AreEqual(0, message.ContentChunks.Count);
+
+        using JsonDocument serialized = JsonDocument.Parse(
+            JsonSerializer.Serialize(message, MistralClient.JsonSerializationOptions));
+        Assert.AreEqual(JsonValueKind.Array, serialized.RootElement.GetProperty("content").ValueKind);
+        Assert.AreEqual(0, serialized.RootElement.GetProperty("content").GetArrayLength());
     }
 
     private static MistralClient CreateClient(string responseBody, string mediaType = "application/json")

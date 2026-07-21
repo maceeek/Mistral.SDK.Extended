@@ -36,14 +36,25 @@ namespace Mistral.SDK.Converters
 
             if (root.TryGetProperty("content", out JsonElement content))
             {
-                if (content.ValueKind == JsonValueKind.Array)
+                switch (content.ValueKind)
                 {
-                    message.Content = string.Empty;
-                    message.ContentChunks = JsonSerializer.Deserialize<List<ChatMessageContentChunk>>(content.GetRawText(), options);
-                }
-                else if (content.ValueKind == JsonValueKind.String)
-                {
-                    message.Content = content.GetString();
+                    case JsonValueKind.Array:
+                        string rawContent = content.GetRawText();
+                        message.Content = rawContent;
+                        message.ContentChunks = JsonSerializer.Deserialize<List<ChatMessageContentChunk>>(rawContent, options);
+                        break;
+
+                    case JsonValueKind.String:
+                        message.Content = content.GetString();
+                        break;
+
+                    case JsonValueKind.Null:
+                        message.Content = null;
+                        break;
+
+                    default:
+                        throw new JsonException(
+                            $"Unexpected JSON value kind '{content.ValueKind}' for chat message content. Expected a string, array, or null.");
                 }
             }
 
@@ -63,13 +74,20 @@ namespace Mistral.SDK.Converters
             }
 
             writer.WritePropertyName("content");
-            if (value.ContentChunks is { Count: > 0 })
+            if (value.ContentChunks is not null)
             {
                 JsonSerializer.Serialize(writer, value.ContentChunks, options);
             }
             else
             {
-                writer.WriteStringValue(value.Content ?? string.Empty);
+                if (value.Content is null)
+                {
+                    writer.WriteNullValue();
+                }
+                else
+                {
+                    writer.WriteStringValue(value.Content);
+                }
             }
 
             if (value.ToolCalls is not null)

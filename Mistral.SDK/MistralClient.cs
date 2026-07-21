@@ -53,7 +53,10 @@ namespace Mistral.SDK
             Embeddings = new EmbeddingsEndpoint(this);
         }
 
-        internal static JsonSerializerOptions JsonSerializationOptions { get; } = new()
+        /// <summary>
+        /// Gets the JSON serialization options used by the SDK for Mistral-specific payloads.
+        /// </summary>
+        public static JsonSerializerOptions JsonSerializationOptions { get; } = new()
         {
             DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
             Converters = { new JsonStringEnumConverter() },

@@ -123,7 +123,8 @@ public sealed class MultimodalChatClientTests
 
         Assert.IsNotNull(message);
         Assert.AreEqual(MistralChatMessage.RoleEnum.User, message.Role);
-        Assert.AreEqual(string.Empty, message.Content);
+        using JsonDocument content = JsonDocument.Parse(message.Content);
+        Assert.AreEqual(JsonValueKind.Array, content.RootElement.ValueKind);
         Assert.IsNotNull(message.ContentChunks);
         Assert.AreEqual(2, message.ContentChunks.Count);
         Assert.AreEqual("data:image/png;base64,AQID", message.ContentChunks[1].ImageUrl);
