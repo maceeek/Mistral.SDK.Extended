@@ -4,6 +4,7 @@ using Mistral.SDK.Converters;
 
 namespace Mistral.SDK.DTOs
 {
+    [JsonConverter(typeof(ChatMessageJsonConverter))]
     public class ChatMessage
     {
         /// <summary>
@@ -80,6 +81,9 @@ namespace Mistral.SDK.DTOs
         /// </summary>
         [JsonPropertyName("content")]
         public string Content { get; set; }
+
+        [JsonIgnore]
+        public List<ChatMessageContentChunk> ContentChunks { get; set; }
 
         [JsonPropertyName("tool_calls")]
         public List<ToolCall> ToolCalls { get; set; }

@@ -56,7 +56,7 @@ namespace Mistral.SDK.Completions
                     ChatRole role = choice.Delta?.Role switch
                     {
                         DTOs.ChatMessage.RoleEnum.System => ChatRole.System,
-                        DTOs.ChatMessage.RoleEnum.Assistant => ChatRole.User,
+                        DTOs.ChatMessage.RoleEnum.Assistant => ChatRole.Assistant,
                         _ => ChatRole.User,
                     };
 
@@ -139,12 +139,28 @@ namespace Mistral.SDK.Completions
                         m.Role == ChatRole.Tool ? DTOs.ChatMessage.RoleEnum.Tool :
                         DTOs.ChatMessage.RoleEnum.User;
 
+                    List<DTOs.ChatMessageContentChunk> chunks = null;
+
                     foreach (AIContent content in m.Contents)
                     {
                         switch (content)
                         {
                             case Microsoft.Extensions.AI.TextContent tc:
-                                yield return new DTOs.ChatMessage(role, tc.Text);
+                                (chunks ??= []).Add(new DTOs.ChatMessageContentChunk
+                                {
+                                    Type = "text",
+                                    Text = tc.Text,
+                                });
+                                break;
+
+                            case Microsoft.Extensions.AI.DataContent dc:
+                                bool isImage = dc.HasTopLevelMediaType("image");
+                                (chunks ??= []).Add(new DTOs.ChatMessageContentChunk
+                                {
+                                    Type = isImage ? "image_url" : "document_url",
+                                    ImageUrl = isImage ? dc.Uri : null,
+                                    DocumentUrl = isImage ? null : dc.Uri,
+                                });
                                 break;
 
                             case Microsoft.Extensions.AI.FunctionCallContent fcc:
@@ -169,6 +185,23 @@ namespace Mistral.SDK.Completions
                             case Microsoft.Extensions.AI.FunctionResultContent frc:
                                 yield return new DTOs.ChatMessage(frc.CallId, frc.CallId, frc.Result?.ToString());
                                 break;
+                        }
+                    }
+
+                    if (chunks is { Count: > 0 })
+                    {
+                        if (chunks.Count == 1 && chunks[0].Type == "text")
+                        {
+                            yield return new DTOs.ChatMessage(role, chunks[0].Text);
+                        }
+                        else
+                        {
+                            yield return new DTOs.ChatMessage
+                            {
+                                Role = role,
+                                Content = string.Empty,
+                                ContentChunks = chunks,
+                            };
                         }
                     }
                 }
@@ -226,9 +259,48 @@ namespace Mistral.SDK.Completions
 
                     if (i + 1 < next)
                     {
-                        request.Messages[i].Content = string.Join("\n", request.Messages.Skip(i).Take(next - i).Select(m => m.Content));
+                        DTOs.ChatMessage consolidated = request.Messages[i];
+                        foreach (DTOs.ChatMessage message in request.Messages.Skip(i + 1).Take(next - (i + 1)))
+                        {
+                            MergeUserMessages(consolidated, message);
+                        }
+
                         request.Messages.RemoveRange(i + 1, next - (i + 1));
                     }
+                }
+
+                static void MergeUserMessages(DTOs.ChatMessage into, DTOs.ChatMessage other)
+                {
+                    if (into.ContentChunks is null && other.ContentChunks is null)
+                    {
+                        into.Content = string.Join("\n", into.Content, other.Content);
+                        return;
+                    }
+
+                    into.ContentChunks ??= [];
+                    if (!string.IsNullOrEmpty(into.Content))
+                    {
+                        into.ContentChunks.Insert(0, new DTOs.ChatMessageContentChunk
+                        {
+                            Type = "text",
+                            Text = into.Content,
+                        });
+                    }
+
+                    if (other.ContentChunks is { Count: > 0 })
+                    {
+                        into.ContentChunks.AddRange(other.ContentChunks);
+                    }
+                    else if (!string.IsNullOrEmpty(other.Content))
+                    {
+                        into.ContentChunks.Add(new DTOs.ChatMessageContentChunk
+                        {
+                            Type = "text",
+                            Text = other.Content,
+                        });
+                    }
+
+                    into.Content = string.Empty;
                 }
 
                 // Tool messages must be followed by an assistant message if there's anything next.
