@@ -130,10 +130,12 @@ public sealed class MultimodalChatClientTests
     }
 
     [TestMethod]
-    public async Task StreamingAssistantDeltaKeepsAssistantRole()
+    public async Task StreamingDeltasKeepAssistantRoleWhenRoleIsExplicitOrMissing()
     {
         const string responseBody = """
-            data: {"id":"chat-1","object":"chat.completion.chunk","created":1,"model":"test-model","choices":[{"index":0,"delta":{"role":"assistant","content":"Hello"},"finish_reason":"stop"}]}
+            data: {"id":"chat-1","object":"chat.completion.chunk","created":1,"model":"test-model","choices":[{"index":0,"delta":{"role":"assistant","content":"Hello"},"finish_reason":null}]}
+
+            data: {"id":"chat-1","object":"chat.completion.chunk","created":1,"model":"test-model","choices":[{"index":0,"delta":{"content":" world"},"finish_reason":"stop"}]}
 
             data: [DONE]
 
@@ -151,8 +153,9 @@ public sealed class MultimodalChatClientTests
             updates.Add(update);
         }
 
-        Assert.AreEqual(1, updates.Count);
+        Assert.AreEqual(2, updates.Count);
         Assert.AreEqual(ChatRole.Assistant, updates[0].Role);
+        Assert.AreEqual(ChatRole.Assistant, updates[1].Role);
     }
 
     private sealed class CapturingResponseHandler(string responseBody, string mediaType = "application/json")
