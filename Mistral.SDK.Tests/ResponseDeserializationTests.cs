@@ -25,6 +25,22 @@ public sealed class ResponseDeserializationTests
     }
 
     [TestMethod]
+    public async Task ToolCallsFinishReasonIsDeserializedAndExposedThroughIChatClient()
+    {
+        using var client = CreateClient(
+            """{"id":"chat-1","object":"chat.completion","created":1,"model":"test-model","choices":[{"index":0,"message":{"role":"assistant","content":null,"tool_calls":[]},"finish_reason":"tool_calls"}]}""");
+        Microsoft.Extensions.AI.IChatClient chatClient = client.Completions;
+
+        Microsoft.Extensions.AI.ChatResponse response = await chatClient.GetResponseAsync(
+            [new Microsoft.Extensions.AI.ChatMessage(Microsoft.Extensions.AI.ChatRole.User, "Call a tool")],
+            new Microsoft.Extensions.AI.ChatOptions { ModelId = "test-model" });
+
+        Assert.AreEqual(Microsoft.Extensions.AI.ChatFinishReason.ToolCalls, response.FinishReason);
+        var rawResponse = (ChatCompletionResponse)response.RawRepresentation!;
+        Assert.AreEqual(Choice.FinishReasonEnum.ToolCalls, rawResponse.Choices[0].FinishReason);
+    }
+
+    [TestMethod]
     public async Task ModelResponseIsDeserializedFromContentStream()
     {
         using var client = CreateClient(
@@ -69,6 +85,32 @@ public sealed class ResponseDeserializationTests
 
         Assert.AreEqual(1, responses.Count);
         Assert.AreEqual("Hello", responses[0].Choices[0].Delta.Content);
+    }
+
+    [TestMethod]
+    public async Task StreamingToolCallsFinishReasonIsExposedThroughIChatClient()
+    {
+        const string responseBody = """
+            data: {"id":"chat-1","object":"chat.completion.chunk","created":1,"model":"test-model","choices":[{"index":0,"delta":{"role":"assistant","content":null,"tool_calls":[]},"finish_reason":"tool_calls"}]}
+
+            data: [DONE]
+
+            """;
+        using var client = CreateClient(responseBody, "text/event-stream");
+        Microsoft.Extensions.AI.IChatClient chatClient = client.Completions;
+        var updates = new List<Microsoft.Extensions.AI.ChatResponseUpdate>();
+
+        await foreach (Microsoft.Extensions.AI.ChatResponseUpdate update in chatClient.GetStreamingResponseAsync(
+                           [new Microsoft.Extensions.AI.ChatMessage(Microsoft.Extensions.AI.ChatRole.User, "Call a tool")],
+                           new Microsoft.Extensions.AI.ChatOptions { ModelId = "test-model" }))
+        {
+            updates.Add(update);
+        }
+
+        Assert.AreEqual(1, updates.Count);
+        Assert.AreEqual(Microsoft.Extensions.AI.ChatFinishReason.ToolCalls, updates[0].FinishReason);
+        var rawResponse = (ChatCompletionResponse)updates[0].RawRepresentation!;
+        Assert.AreEqual(Choice.FinishReasonEnum.ToolCalls, rawResponse.Choices[0].FinishReason);
     }
 
     [TestMethod]

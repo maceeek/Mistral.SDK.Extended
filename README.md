@@ -30,7 +30,7 @@ Mistral.SDK.Extended is an unofficial C# client designed for interacting with th
 Install Mistral.SDK.Extended via the [NuGet](https://www.nuget.org/packages/Mistral.SDK.Extended) package manager:
 
 ```bash
-dotnet add package Mistral.SDK.Extended --version 3.0.0
+dotnet add package Mistral.SDK.Extended --version 3.0.2
 ```
 
 ## API Keys

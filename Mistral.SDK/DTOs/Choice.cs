@@ -12,21 +12,25 @@ namespace Mistral.SDK.DTOs
             /// Enum Stop for value: stop
             /// </summary>
             [JsonPropertyName("stop")]
+            [JsonStringEnumMemberName("stop")]
             Stop = 1,
 
             /// <summary>
             /// Enum Length for value: length
             /// </summary>
             [JsonPropertyName("length")]
+            [JsonStringEnumMemberName("length")]
             Length = 2,
 
             /// <summary>
             /// Enum ModelLength for value: model_length
             /// </summary>
             [JsonPropertyName("model_length")]
+            [JsonStringEnumMemberName("model_length")]
             ModelLength = 3,
 
             [JsonPropertyName("tool_calls")]
+            [JsonStringEnumMemberName("tool_calls")]
             ToolCalls = 4
         }
 
