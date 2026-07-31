@@ -1,11 +1,11 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-	<TargetFramework>net10.0</TargetFramework>
+	<TargetFrameworks>net8.0;net10.0</TargetFrameworks>
 	<GeneratePackageOnBuild>true</GeneratePackageOnBuild>
 	<Authors>Grant Hamm</Authors>
 	<Product>Mistral.SDK.Extended</Product>
-	<Description>An unofficial .NET 10 SDK for the Mistral AI API, forked from tghamm/Mistral.SDK and extended with selected community fixes. Supports chat completions, streaming and reasoning responses, structured outputs, OCR, embeddings, function calling, Microsoft.Extensions.AI, and Semantic Kernel integration.</Description>
+	<Description>An unofficial .NET SDK for the Mistral AI API, targeting .NET 8 and .NET 10, forked from tghamm/Mistral.SDK and extended with selected community fixes. Supports chat completions, streaming and reasoning responses, structured outputs, OCR, embeddings, function calling, Microsoft.Extensions.AI, and Semantic Kernel integration.</Description>
 	<Copyright>This library is licensed MIT, in the public domain</Copyright>
 	<PackageLicenseExpression>MIT</PackageLicenseExpression>
 	<PackageProjectUrl>https://github.com/maceeek/Mistral.SDK.Extended</PackageProjectUrl>
@@ -13,10 +13,10 @@
 	<PackageTags>Mistral, AI, ML, API, C#, .NET, Mixtral, OCR, Document AI</PackageTags>
 	<Title>Mistral.SDK.Extended</Title>
 	<PackageReleaseNotes>
-		Version 3.0.2 targets .NET 10 and includes selected fixes contributed by the community.
+		Version 3.0.3 adds .NET 8 support alongside .NET 10. No API changes.
 	</PackageReleaseNotes>
 	<PackageId>Mistral.SDK.Extended</PackageId>
-	<Version>3.0.2</Version>
+	<Version>3.0.3</Version>
 	<GenerateDocumentationFile>True</GenerateDocumentationFile>
 	<PackageReadmeFile>README.md</PackageReadmeFile>
 	<ProduceReferenceAssembly>True</ProduceReferenceAssembly>

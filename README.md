@@ -5,7 +5,7 @@
 
 [![.NET](https://github.com/maceeek/Mistral.SDK.Extended/actions/workflows/dotnet.yml/badge.svg)](https://github.com/maceeek/Mistral.SDK.Extended/actions/workflows/dotnet.yml) [![NuGet](https://img.shields.io/nuget/v/Mistral.SDK.Extended)](https://www.nuget.org/packages/Mistral.SDK.Extended/)
 
-Mistral.SDK.Extended is an unofficial C# client designed for interacting with the Mistral API. It is a .NET 10-only fork of Mistral.SDK with selected community fixes and additional features.
+Mistral.SDK.Extended is an unofficial C# client designed for interacting with the Mistral API. It is a fork of Mistral.SDK with selected community fixes and additional features, targeting .NET 8 and .NET 10.
 
 ## Table of Contents
 
@@ -30,8 +30,10 @@ Mistral.SDK.Extended is an unofficial C# client designed for interacting with th
 Install Mistral.SDK.Extended via the [NuGet](https://www.nuget.org/packages/Mistral.SDK.Extended) package manager:
 
 ```bash
-dotnet add package Mistral.SDK.Extended --version 3.0.2
+dotnet add package Mistral.SDK.Extended --version 3.0.3
 ```
+
+Supported target frameworks: `net8.0` and `net10.0`.
 
 ## API Keys
 
