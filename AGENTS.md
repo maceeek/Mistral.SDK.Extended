@@ -5,9 +5,9 @@
 These instructions apply to the entire repository.
 
 This project is `Mistral.SDK.Extended`, a community-maintained fork of
-[`tghamm/Mistral.SDK`](https://github.com/tghamm/Mistral.SDK). It targets only
-.NET 10 and packages the library as version `3.0.0` unless a version change is
-explicitly requested.
+[`tghamm/Mistral.SDK`](https://github.com/tghamm/Mistral.SDK). It multi-targets
+.NET 8 and .NET 10 and packages the library as version `3.0.3` unless a version
+change is explicitly requested.
 
 ## Repository Layout
 
@@ -43,8 +43,9 @@ necessarily caused by the current change. Do not introduce new warnings.
 
 ## Engineering Guidelines
 
-- Keep the project .NET 10-only. Do not add multi-targeting, compatibility
-  shims, or preprocessor gates for older target frameworks.
+- Keep both `net8.0` and `net10.0` building and passing tests. Code must compile
+  on the lowest target; do not use APIs or language features unavailable on
+  .NET 8 without a preprocessor gate.
 - Preserve the public API unless a breaking change is explicitly required.
 - Do not change package or assembly versions as a side effect of another task.
 - Add XML documentation for every new public type and member.
