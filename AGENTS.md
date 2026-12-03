@@ -6,7 +6,7 @@ These instructions apply to the entire repository.
 
 This project is `Mistral.SDK.Extended`, a community-maintained fork of
 [`tghamm/Mistral.SDK`](https://github.com/tghamm/Mistral.SDK). It multi-targets
-.NET 8 and .NET 10 and packages the library as version `3.0.3` unless a version
+.NET 8 and .NET 10 and packages the library as version `3.0.4` unless a version
 change is explicitly requested.
 
 ## Repository Layout

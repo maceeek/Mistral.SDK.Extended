@@ -84,7 +84,7 @@ namespace Mistral.SDK.Completions
                         _ => ChatRole.Assistant,
                     };
 
-                    var update = new ChatResponseUpdate(role, choice.Delta?.Content)
+                    var update = new ChatResponseUpdate(role, CreateDeltaContents(choice.Delta))
                     {
                         MessageId = response.Id,
                         ModelId = response.Model,
@@ -492,10 +492,17 @@ namespace Mistral.SDK.Completions
 
             foreach (var content in response.Choices)
             {
-                if (content.Message.ToolCalls is not null)
+                if (content.Message.ContentChunks is not null)
+                {
+                    contents.AddRange(CreateChunkContents(content.Message.ContentChunks));
+                }
+                else
                 {
                     contents.Add(new Microsoft.Extensions.AI.TextContent(content.Message.Content));
+                }
 
+                if (content.Message.ToolCalls is not null)
+                {
                     foreach (var toolCall in content.Message.ToolCalls)
                     {
                         Dictionary<string, object> arguments = null;
@@ -510,13 +517,44 @@ namespace Mistral.SDK.Completions
                             arguments));
                     }
                 }
-                else
-                {
-                    contents.Add(new Microsoft.Extensions.AI.TextContent(content.Message.Content));
-                }
             }
 
             return contents;
+        }
+
+        private static List<AIContent> CreateDeltaContents(DTOs.ChatMessage delta)
+        {
+            if (delta?.ContentChunks is not null)
+            {
+                return CreateChunkContents(delta.ContentChunks);
+            }
+
+            return delta?.Content is null ? [] : [new Microsoft.Extensions.AI.TextContent(delta.Content)];
+        }
+
+        // Reasoning models return the content as an array of chunks. Thinking chunks are mapped to TextReasoningContent,
+        // so the model's reasoning is not part of ChatResponse.Text; chunks without a text mapping keep their raw representation.
+        private static List<AIContent> CreateChunkContents(List<DTOs.ChatMessageContentChunk> chunks)
+        {
+            return chunks.Select(chunk => chunk.Type switch
+            {
+                "thinking" => new TextReasoningContent(GetThinkingText(chunk)) { RawRepresentation = chunk },
+                "text" => new Microsoft.Extensions.AI.TextContent(chunk.Text) { RawRepresentation = chunk },
+                _ => new AIContent { RawRepresentation = chunk },
+            }).ToList();
+        }
+
+        private static string GetThinkingText(DTOs.ChatMessageContentChunk chunk)
+        {
+            if (chunk.AdditionalProperties?.TryGetValue("thinking", out JsonElement thinking) is not true ||
+                thinking.ValueKind != JsonValueKind.Array)
+            {
+                return string.Empty;
+            }
+
+            return string.Concat(thinking.EnumerateArray()
+                .Where(part => part.ValueKind == JsonValueKind.Object && part.TryGetProperty("text", out _))
+                .Select(part => part.GetProperty("text").GetString()));
         }
 
         private static ChatFinishReason? ToChatFinishReason(Choice.FinishReasonEnum? finishReason) =>

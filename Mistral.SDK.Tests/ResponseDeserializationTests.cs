@@ -147,8 +147,56 @@ public sealed class ResponseDeserializationTests
             [new Microsoft.Extensions.AI.ChatMessage(Microsoft.Extensions.AI.ChatRole.User, "Think")],
             new Microsoft.Extensions.AI.ChatOptions { ModelId = "magistral-medium-latest" });
 
-        Assert.IsTrue(response.Text.Contains("thinking", StringComparison.Ordinal));
-        Assert.IsTrue(response.Text.Contains("Here is my response.", StringComparison.Ordinal));
+        Assert.AreEqual("Here is my response.", response.Text);
+        var reasoning = response.Messages[0].Contents.OfType<Microsoft.Extensions.AI.TextReasoningContent>().Single();
+        Assert.AreEqual("Let me think about this...", reasoning.Text);
+        Assert.IsInstanceOfType<ChatMessageContentChunk>(reasoning.RawRepresentation);
+    }
+
+    [TestMethod]
+    public async Task ReasoningStreamingResponseIsExposedThroughIChatClient()
+    {
+        const string responseBody = """
+            data: {"id":"chat-1","object":"chat.completion.chunk","created":1,"model":"magistral-medium-latest","choices":[{"index":0,"delta":{"role":"assistant","content":[{"type":"thinking","thinking":[{"type":"text","text":"Thinking"},{"type":"text","text":"..."}]}]},"finish_reason":null}]}
+
+            data: {"id":"chat-1","object":"chat.completion.chunk","created":1,"model":"magistral-medium-latest","choices":[{"index":0,"delta":{"content":[{"type":"text","text":"Ans"}]},"finish_reason":null}]}
+
+            data: {"id":"chat-1","object":"chat.completion.chunk","created":1,"model":"magistral-medium-latest","choices":[{"index":0,"delta":{"content":"wer"},"finish_reason":"stop"}]}
+
+            data: [DONE]
+
+            """;
+        using var client = CreateClient(responseBody, "text/event-stream");
+        Microsoft.Extensions.AI.IChatClient chatClient = client.Completions;
+        var updates = new List<Microsoft.Extensions.AI.ChatResponseUpdate>();
+
+        await foreach (Microsoft.Extensions.AI.ChatResponseUpdate update in chatClient.GetStreamingResponseAsync(
+                           [new Microsoft.Extensions.AI.ChatMessage(Microsoft.Extensions.AI.ChatRole.User, "Think")],
+                           new Microsoft.Extensions.AI.ChatOptions { ModelId = "magistral-medium-latest" }))
+        {
+            updates.Add(update);
+        }
+
+        Assert.AreEqual("Answer", string.Concat(updates.Select(update => update.Text)));
+        var reasoning = updates.SelectMany(update => update.Contents).OfType<Microsoft.Extensions.AI.TextReasoningContent>().Single();
+        Assert.AreEqual("Thinking...", reasoning.Text);
+    }
+
+    [TestMethod]
+    public async Task UnknownResponseChunkIsPreservedWithoutAddingText()
+    {
+        using var client = CreateClient(
+            """{"id":"chat-1","object":"chat.completion","created":1,"model":"test-model","choices":[{"index":0,"message":{"role":"assistant","content":[{"type":"reference","reference_ids":[1]},{"type":"text","text":"Answer"}]},"finish_reason":"stop"}]}""");
+        Microsoft.Extensions.AI.IChatClient chatClient = client.Completions;
+
+        Microsoft.Extensions.AI.ChatResponse response = await chatClient.GetResponseAsync(
+            [new Microsoft.Extensions.AI.ChatMessage(Microsoft.Extensions.AI.ChatRole.User, "Hello")],
+            new Microsoft.Extensions.AI.ChatOptions { ModelId = "test-model" });
+
+        Assert.AreEqual("Answer", response.Text);
+        var chunk = (ChatMessageContentChunk)response.Messages[0].Contents[0].RawRepresentation!;
+        Assert.AreEqual("reference", chunk.Type);
+        Assert.IsTrue(chunk.AdditionalProperties.ContainsKey("reference_ids"));
     }
 
     [TestMethod]
