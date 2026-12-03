@@ -202,6 +202,8 @@ Assert.IsTrue(
 ```
 Please see the integration tests for even more examples.
 
+Reasoning models return their thinking as separate content chunks. Through `IChatClient` the thinking is exposed as `TextReasoningContent`, so `ChatResponse.Text` and `ChatResponseUpdate.Text` contain only the answer. The original chunks remain available through `RawRepresentation` and through `ContentChunks` on the completion DTOs.
+
 ### Structured Outputs
 
 Custom JSON Schema responses are supported through the typed `IChatClient` API. Setting `useJsonSchemaResponseFormat` generates a schema for the result type, sends it to Mistral, and deserializes the response:
